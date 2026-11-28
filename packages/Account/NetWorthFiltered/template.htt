@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Custom Net Worth</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; }
+        table { border-collapse: collapse; width: 100%; max-width: 650px; }
+        th, td { border-bottom: 1px solid #ddd; padding: 8px 12px; text-align: left; }
+        th { background-color: #f4f4f4; }
+        .num { text-align: right; }
+        .neg { color: #c00; }
+        .total-row { font-weight: bold; background-color: #eef6ff; border-top: 2px solid #333; }
+    </style>
+</head>
+<body>
+    <h2>Custom Net Worth (Filtered)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Account / Asset</th>
+                <th>Type</th>
+                <th class="num">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            <TMPL_LOOP NAME="CONTENTS">
+            <tr>
+                <td><TMPL_VAR NAME="ACCOUNTNAME"></td>
+                <td><TMPL_VAR NAME="ACCOUNTTYPE"></td>
+                <td class="num currency"><TMPL_VAR NAME="AMOUNT"></td>
+            </tr>
+            </TMPL_LOOP>
+            <tr class="total-row">
+                <td colspan="2">Filtered Total Net Worth</td>
+                <td class="num currency"><TMPL_VAR NAME="TOTAL_NET_WORTH"></td>
+            </tr>
+        </tbody>
+    </table>
+<br/>
+<br/>
+<p>Report Generated: <TMPL_VAR TODAY></p>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const formatter = new Intl.NumberFormat("en-US", {
+                style: "currency",
+                currency: "USD"
+            });
+
+            document.querySelectorAll(".currency").forEach(function (cell) {
+                let val = parseFloat(cell.textContent.trim());
+                if (isNaN(val)) return;
+                if (Math.abs(val) < 0.005) val = 0;
+
+                if (val < 0) {
+                    cell.classList.add("neg");
+                }
+                cell.textContent = formatter.format(val);
+            });
+        });
+    </script>
+</body>
+</html>

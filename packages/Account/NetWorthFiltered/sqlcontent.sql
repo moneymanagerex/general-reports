@@ -1,0 +1,49 @@
+SELECT 
+    a.ACCOUNTID,
+    a.ACCOUNTNAME,
+    a.ACCOUNTTYPE,
+    IFNULL(c.BASECONVRATE, 1.0) AS CONVRATE,
+    c.PFX_SYMBOL,
+    c.SFX_SYMBOL,
+    (a.INITIALBAL + IFNULL((
+        SELECT SUM(
+            CASE t.TRANSCODE
+                WHEN 'Deposit' THEN t.TRANSAMOUNT
+                WHEN 'Withdrawal' THEN -t.TRANSAMOUNT
+                WHEN 'Transfer' THEN 
+                    CASE 
+                        WHEN t.ACCOUNTID = a.ACCOUNTID THEN -t.TRANSAMOUNT
+                        WHEN t.TOACCOUNTID = a.ACCOUNTID THEN t.TOTRANSAMOUNT
+                        ELSE 0
+                    END
+                ELSE 0
+            END
+        )
+        FROM CHECKINGACCOUNT_V1 t
+        WHERE (t.ACCOUNTID = a.ACCOUNTID OR t.TOACCOUNTID = a.ACCOUNTID)
+          AND t.STATUS <> 'V'
+    ), 0)) AS ACCOUNT_BAL,
+    IFNULL((
+        SELECT SUM(s.NUMSHARES * s.CURRENTPRICE)
+        FROM STOCK_V1 s
+        WHERE s.HELDAT = a.ACCOUNTID
+    ), 0) AS STOCK_VAL
+FROM ACCOUNTLIST_V1 a
+LEFT JOIN CURRENCYFORMATS_V1 c ON a.CURRENCYID = c.CURRENCYID
+WHERE a.STATUS = 'Open'
+  AND IFNULL(a.NOTES, '') NOT LIKE '%[exclude]%'
+
+UNION ALL
+
+SELECT 
+    -1 AS ACCOUNTID,
+    ASSETNAME AS ACCOUNTNAME,
+    'Asset' AS ACCOUNTTYPE,
+    1.0 AS CONVRATE,
+    '' AS PFX_SYMBOL,
+    '' AS SFX_SYMBOL,
+    VALUE AS ACCOUNT_BAL,
+    0 AS STOCK_VAL
+FROM ASSETS_V1
+WHERE IFNULL(NOTES, '') NOT LIKE '%[exclude]%'
+ORDER BY ACCOUNTTYPE, ACCOUNTNAME;
