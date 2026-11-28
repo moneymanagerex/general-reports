@@ -1,0 +1,2 @@
+This report pulls active bank/investment accounts, adds stock market values, and includes physical assets.
+To exclude accounts dynamically without editing code later, add [exclude] anywhere in the account's Notes field for bank/investment accounts or the asset's Notes field.
